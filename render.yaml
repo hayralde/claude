@@ -1,0 +1,32 @@
+databases:
+  - name: claude-db
+    plan: free
+    databaseName: parada
+    user: parada
+
+services:
+  - type: web
+    name: claude
+    runtime: node
+    plan: free
+    # Se o repositório tiver a pasta "claude/" na raiz, descomente a linha abaixo:
+    # rootDir: claude
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: claude-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: RESET_PASSWORD
+        value: "654321"
+      - key: ADMIN_PASSWORD
+        value: "admin123"
+      - key: SUPERVISOR_PASSWORD
+        value: "super123"
+      - key: OPERATOR_PASSWORD
+        value: "1234"
+      - key: NODE_ENV
+        value: production
