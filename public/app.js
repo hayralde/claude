@@ -11,7 +11,6 @@ let statusFilter = 'todas';
 let dateFilter = 'todas';
 let collapsedState = {};
 let sCurveChart = null;
-let marcosShowTasks = false;
 const MARCOS_PALETTE = ['mb-purple','mb-blue','mb-teal','mb-orange','mb-yellow','mb-red','mb-green','mb-gray'];
 
 
@@ -161,14 +160,14 @@ async function reloadData() {
 
 function setupTabsForRole() {
   const tabbar = document.getElementById('tabbar');
-  const all = ['tarefas', 'gantt', 'marcos', 'scurve', 'equipe'];
+  const all = ['tarefas', 'gantt', 'scurve', 'equipe'];
   let visible = all;
   if (!USER) {
-    visible = ['gantt', 'marcos', 'scurve', 'equipe'];
+    visible = ['gantt', 'scurve', 'equipe'];
   } else if (USER.role === 'operador') {
     visible = ['tarefas'];
   } else if (USER.role === 'supervisor') {
-    visible = ['tarefas', 'gantt', 'marcos', 'scurve', 'equipe'];
+    visible = ['tarefas', 'gantt', 'scurve', 'equipe'];
   }
 
   tabbar.querySelectorAll('.tab-btn').forEach(btn => {
@@ -187,7 +186,6 @@ function activateTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
   if (tab === 'gantt') renderGantt();
-  if (tab === 'marcos') renderMarcos();
   if (tab === 'scurve') {
     renderSCurve();
     // garante que o canvas preencha a área alta após a aba ficar visível
@@ -424,6 +422,12 @@ function renderGantt() {
   ganttLeft.innerHTML = '';
   ganttTrackArea.innerHTML = '';
 
+  // Espaço à esquerda alinhado à escala de datas (direita) — evita desvio vertical das barras
+  const leftScale = document.createElement('div');
+  leftScale.className = 'gantt-left-scale';
+  leftScale.textContent = 'SETOR / ATIVIDADE';
+  ganttLeft.appendChild(leftScale);
+
   orderedSectors.forEach(sector => {
     const tasks = tasksBySector[sector];
     if (!tasks || tasks.length === 0) return;
@@ -473,187 +477,6 @@ function renderGantt() {
   }
 }
 
-
-// ================= TAB: Marcos (Linha do Tempo) =================
-document.getElementById('marcosToggleTasksBtn')?.addEventListener('click', () => {
-  marcosShowTasks = !marcosShowTasks;
-  const btn = document.getElementById('marcosToggleTasksBtn');
-  if (btn) btn.textContent = marcosShowTasks ? 'Ocultar Atividades' : 'Mostrar Atividades';
-  renderMarcos();
-});
-
-function marcosPct(date, start, totalMs) {
-  const t = new Date(date).getTime() - start.getTime();
-  return Math.max(0, Math.min(100, (t / totalMs) * 100));
-}
-
-function marcosDayList(projectStart, projectFinish) {
-  const days = [];
-  let cur = new Date(projectStart);
-  cur.setHours(0, 0, 0, 0);
-  const end = new Date(projectFinish);
-  end.setHours(23, 59, 59, 999);
-  while (cur <= end) {
-    days.push(new Date(cur));
-    cur = new Date(cur.getTime() + 24 * 3600 * 1000);
-  }
-  if (days.length === 0) days.push(new Date(projectStart));
-  return days;
-}
-
-function renderMarcos() {
-  const body = document.getElementById('marcosBody');
-  const scale = document.getElementById('marcosScale');
-  const titleBand = document.getElementById('marcosTitleBand');
-  const footer = document.getElementById('marcosFooterBar');
-  const legend = document.getElementById('marcosLegend');
-  const sub = document.getElementById('marcosSub');
-  if (!body || !scale) return;
-
-  if (!META.projectStart || !META.projectFinish || !TASKS.length) {
-    body.innerHTML = '<div class="marcos-empty">Sem cronograma nesta área. Importe um JSON ou selecione outra área.</div>';
-    scale.innerHTML = '';
-    if (titleBand) titleBand.textContent = (AREA_LABELS[CURRENT_AREA] || CURRENT_AREA);
-    if (footer) footer.innerHTML = '';
-    if (legend) legend.innerHTML = '';
-    return;
-  }
-
-  const PROJECT_START = new Date(META.projectStart);
-  const PROJECT_FINISH = new Date(META.projectFinish);
-  const TOTAL_MS = Math.max(PROJECT_FINISH - PROJECT_START, 1);
-  const days = marcosDayList(PROJECT_START, PROJECT_FINISH);
-  const nDays = days.length;
-
-  if (sub) {
-    sub.textContent = (AREA_LABELS[CURRENT_AREA] || CURRENT_AREA)
-      + ' · ' + days[0].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-      + ' → ' + days[days.length - 1].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-      + ' · ' + TASKS.length + ' atividades';
-  }
-
-  if (titleBand) {
-    titleBand.textContent = 'Habilitação / Parada — ' + (AREA_LABELS[CURRENT_AREA] || CURRENT_AREA);
-  }
-
-  // Day scale
-  scale.style.setProperty('--marcos-days', nDays);
-  scale.innerHTML = days.map(d => {
-    const label = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-    const wd = d.toLocaleDateString('pt-BR', { weekday: 'short' });
-    return `<div class="marcos-day" style="flex:1 0 ${Math.max(120, Math.floor(900 / nDays))}px">
-      <div class="day-label">${label}</div>
-      <div class="day-sub">${wd}</div>
-    </div>`;
-  }).join('');
-
-  // Group by sector
-  const tasksBySector = {};
-  (META.sectorOrder || []).forEach(s => { tasksBySector[s] = []; });
-  TASKS.forEach(t => {
-    if (!tasksBySector[t.setor]) tasksBySector[t.setor] = [];
-    tasksBySector[t.setor].push(t);
-  });
-  const orderedSectors = [...(META.sectorOrder || [])];
-  Object.keys(tasksBySector).forEach(s => {
-    if (!orderedSectors.includes(s) && tasksBySector[s].length) orderedSectors.push(s);
-  });
-  const activeSectors = orderedSectors.filter(s => tasksBySector[s] && tasksBySector[s].length);
-
-  // Find "critical" sector = most total hours
-  let critSector = null;
-  let critHours = -1;
-  activeSectors.forEach(s => {
-    const h = tasksBySector[s].reduce((a, t) => a + Number(t.horas), 0);
-    if (h > critHours) { critHours = h; critSector = s; }
-  });
-
-  const minWidth = Math.max(900, nDays * 120);
-  body.style.minWidth = minWidth + 'px';
-  body.style.setProperty('--marcos-days', nDays);
-  scale.style.minWidth = minWidth + 'px';
-
-  let html = '';
-
-  // Start milestone
-  const startPct = marcosPct(PROJECT_START, PROJECT_START, TOTAL_MS);
-  html += `<div class="marcos-ms-wrap" style="left:${startPct}%">
-    <div class="marcos-milestone"></div>
-    <div class="marcos-ms-caption">Início da Parada</div>
-  </div>`;
-
-  activeSectors.forEach((sector, idx) => {
-    const tasks = tasksBySector[sector].slice().sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
-    const sStart = tasks.reduce((m, t) => Math.min(m, new Date(t.inicio).getTime()), Infinity);
-    const sFinish = tasks.reduce((m, t) => Math.max(m, new Date(t.fim).getTime()), -Infinity);
-    const hours = tasks.reduce((a, t) => a + Number(t.horas), 0);
-    const doneCount = tasks.filter(t => t.done).length;
-    const allDone = doneCount === tasks.length;
-    const left = marcosPct(sStart, PROJECT_START, TOTAL_MS);
-    const right = marcosPct(sFinish, PROJECT_START, TOTAL_MS);
-    const width = Math.max(right - left, 0.8);
-
-    let colorClass = MARCOS_PALETTE[idx % MARCOS_PALETTE.length];
-    if (sector === critSector) colorClass = 'mb-red';
-
-    const label = sector.length > 42 ? sector.slice(0, 40) + '…' : sector;
-    html += `<div class="marcos-lane" title="${sector}: ${doneCount}/${tasks.length} · ${hours.toFixed(1)}h">
-      <div class="marcos-bar ${colorClass} ${allDone ? 'done' : 'pending'}"
-           style="left:${left}%; width:${width}%;"
-           title="${sector}\\n${new Date(sStart).toLocaleString('pt-BR')} → ${new Date(sFinish).toLocaleString('pt-BR')}\\n${hours.toFixed(1)}h · ${doneCount}/${tasks.length} concluídas">
-        <span>${label}</span>
-        <span class="bar-hours">${hours.toFixed(hours % 1 ? 1 : 0)} h</span>
-      </div>
-    </div>`;
-
-    if (marcosShowTasks) {
-      tasks.forEach(t => {
-        const tl = marcosPct(t.inicio, PROJECT_START, TOTAL_MS);
-        const tr = marcosPct(t.fim, PROJECT_START, TOTAL_MS);
-        const tw = Math.max(tr - tl, 0.4);
-        const tLabel = (t.tag || t.nome || '').slice(0, 28);
-        html += `<div class="marcos-lane task-lane">
-          <div class="marcos-bar ${colorClass} ${t.done ? 'done' : 'pending'}"
-               style="left:${tl}%; width:${tw}%; opacity:${t.done ? 0.95 : 0.75};"
-               title="${t.nome}\\n${t.tecnico} · ${t.horas}h">
-            <span>${tLabel}</span>
-            <span class="bar-hours">${t.horas}h</span>
-          </div>
-        </div>`;
-      });
-    }
-  });
-
-  // End milestone
-  const endPct = marcosPct(PROJECT_FINISH, PROJECT_START, TOTAL_MS);
-  html += `<div class="marcos-ms-wrap end" style="left:${endPct}%">
-    <div class="marcos-milestone end-ms"></div>
-    <div class="marcos-ms-caption">Retorno / Fim</div>
-  </div>`;
-
-  body.innerHTML = html;
-
-  // Footer overall bar
-  const totalH = TASKS.reduce((s, t) => s + Number(t.horas), 0);
-  const doneH = TASKS.filter(t => t.done).reduce((s, t) => s + Number(t.horas), 0);
-  const pct = totalH > 0 ? (doneH / totalH * 100) : 0;
-  if (footer) {
-    footer.style.minWidth = minWidth + 'px';
-    footer.innerHTML = `Cronograma Geral da Parada<span class="total-h">${doneH.toFixed(0)} / ${totalH.toFixed(0)} h · ${pct.toFixed(0)}%</span>`;
-  }
-
-  // Legend
-  if (legend) {
-    legend.innerHTML = `
-      <div class="lg-item"><span class="lg-diamond"></span> Milestone (início / fim)</div>
-      <div class="lg-item"><span class="lg-swatch mb-red" style="background:#c03030"></span> Setor crítico (mais horas)</div>
-      <div class="lg-item"><span class="lg-swatch mb-purple" style="background:#4a3cb0"></span> Setores / atividades</div>
-      <div class="lg-item"><span class="lg-swatch" style="background:#33c481;outline:2px solid #33c481"></span> Concluído</div>
-      <div class="lg-item"><span class="lg-swatch" style="background:linear-gradient(180deg,#5bc48a,#2f9e62)"></span> Cronograma geral</div>
-      <div class="lg-item" style="color:var(--text-dim)">Clique em "Mostrar Atividades" para expandir cada setor</div>
-    `;
-  }
-}
 
 // ================= TAB: Curva S =================
 function buildHourBuckets() {

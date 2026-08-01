@@ -32,7 +32,7 @@
 <div id="appShell">
   <header>
     <div class="header-left">
-      <div class="eyebrow">PCM · Painel de Acompanhamento em Tempo Real <span id="appVersion" style="opacity:0.6;">V 4.0.0.5</span></div>
+      <div class="eyebrow">PCM · Painel de Acompanhamento em Tempo Real <span id="appVersion" style="opacity:0.6;">V 4.0.0.6</span></div>
       <h1>Parada Programada — Agosto 2026</h1>
       <div class="sub" id="headerSub">Elétrica</div>
     </div>
@@ -56,7 +56,6 @@
   <nav class="tabbar" id="tabbar">
     <button class="tab-btn" data-tab="tarefas">Tarefas</button>
     <button class="tab-btn" data-tab="gantt">Gantt</button>
-    <button class="tab-btn" data-tab="marcos">Linha do Tempo</button>
     <button class="tab-btn" data-tab="scurve">Curva S</button>
     <button class="tab-btn" data-tab="equipe">Equipe</button>
   </nav>
@@ -103,31 +102,6 @@
         </div>
       </div>
     </section>
-
-    <!-- ===== TAB: MARCOS (Linha do Tempo) ===== -->
-    <section id="tab-marcos" class="tab-panel">
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h2>Linha do Tempo — Pontos Marcos</h2>
-            <div class="panel-sub" id="marcosSub">Visão executiva por setor · dados do cronograma da área ativa</div>
-          </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <button class="toolbtn" id="marcosToggleTasksBtn">Mostrar Atividades</button>
-          </div>
-        </div>
-        <div class="marcos-wrap" id="marcosWrap">
-          <div class="marcos-title-band" id="marcosTitleBand"></div>
-          <div class="marcos-scroll" id="marcosScroll">
-            <div class="marcos-scale" id="marcosScale"></div>
-            <div class="marcos-body" id="marcosBody"></div>
-            <div class="marcos-footer-bar" id="marcosFooterBar"></div>
-          </div>
-          <div class="marcos-legend" id="marcosLegend"></div>
-        </div>
-      </div>
-    </section>
-
     <!-- ===== TAB: CURVA S ===== -->
     <section id="tab-scurve" class="tab-panel">
       <div class="panel">
