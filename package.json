@@ -1,7 +1,7 @@
 {
-  "name": "claude",
-  "version": "4.0.0.6",
-  "description": "Painel de acompanhamento multi-area (Eletrica/Mecanica/TGM) - multi-usuario, tempo real, acesso publico",
+  "name": "grok",
+  "version": "4.0.2.2",
+  "description": "PCM Painel de Acompanhamento multi-area (Eletrica/Mecanica/TGM) - projeto grok",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js"

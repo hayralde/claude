@@ -4,7 +4,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'troque-este-segredo-em-producao';
 
 function signToken(user) {
   return jwt.sign(
-    { id: user.id, username: user.username, role: user.role, tecnico: user.tecnico, nome: user.nome },
+    { id: user.id, username: user.username, role: user.role, tecnico: user.tecnico, nome: user.nome, area_scope: user.area_scope || null },
     JWT_SECRET,
     { expiresIn: '12h' }
   );

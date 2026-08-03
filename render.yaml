@@ -1,22 +1,22 @@
 databases:
-  - name: claude-db
+  - name: grok-db
     plan: free
     databaseName: parada
     user: parada
 
 services:
   - type: web
-    name: claude
+    name: grok
     runtime: node
     plan: free
-    # Se o repositório tiver a pasta "claude/" na raiz, descomente a linha abaixo:
-    # rootDir: claude
+    # Se o repositório tiver a pasta "grok/" na raiz, descomente a linha abaixo:
+    # rootDir: grok
     buildCommand: npm install
     startCommand: npm start
     envVars:
       - key: DATABASE_URL
         fromDatabase:
-          name: claude-db
+          name: grok-db
           property: connectionString
       - key: JWT_SECRET
         generateValue: true

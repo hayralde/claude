@@ -32,7 +32,7 @@
 <div id="appShell">
   <header>
     <div class="header-left">
-      <div class="eyebrow">PCM · Painel de Acompanhamento em Tempo Real <span id="appVersion" style="opacity:0.6;">V 4.0.0.6</span></div>
+      <div class="eyebrow">PCM · Painel de Acompanhamento em Tempo Real <span id="appVersion" style="opacity:0.6;">V 4.0.2.2</span></div>
       <h1>Parada Programada — Agosto 2026</h1>
       <div class="sub" id="headerSub">Elétrica</div>
     </div>
@@ -54,13 +54,32 @@
   <div id="areaHelpText" class="area-help" style="display:none;"></div>
 
   <nav class="tabbar" id="tabbar">
+    <button class="tab-btn active" data-tab="home">Início</button>
     <button class="tab-btn" data-tab="tarefas">Tarefas</button>
     <button class="tab-btn" data-tab="gantt">Gantt</button>
     <button class="tab-btn" data-tab="scurve">Curva S</button>
     <button class="tab-btn" data-tab="equipe">Equipe</button>
+    <button class="tab-btn" data-tab="custos">Custos</button>
   </nav>
 
   <main>
+
+    <!-- ===== TAB: INÍCIO (visitante / visão consolidada) ===== -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Visão Geral da Parada</h2>
+            <div class="panel-sub">Resumo das três disciplinas · somente leitura · atualização em tempo real</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="homeGrid" class="home-grid">
+            <div class="home-loading">Carregando indicadores…</div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- ===== TAB: TAREFAS ===== -->
     <section id="tab-tarefas" class="tab-panel">
@@ -78,6 +97,7 @@
             <button class="chip" data-status="concluidas">Concluídas</button>
           </div>
           <div class="chip-row" id="dateChips"></div>
+          <div class="chip-row" id="techChips"></div>
           <div id="tarefasList" class="tarefas-list"></div>
         </div>
       </div>
@@ -94,11 +114,11 @@
           <button class="toolbtn" id="toggleAllGanttBtn">Recolher Todos</button>
         </div>
         <div class="gantt-wrap">
-          <div class="gantt-left" id="ganttLeft"></div>
-          <div class="gantt-right" id="ganttRight">
+          <div class="gantt-header">
+            <div class="gantt-left-scale">SETOR / ATIVIDADE</div>
             <div class="gantt-scale" id="ganttScale"></div>
-            <div class="gantt-track-area" id="ganttTrackArea"></div>
           </div>
+          <div class="gantt-body" id="ganttBody"></div>
         </div>
       </div>
     </section>
@@ -163,9 +183,110 @@
       </div>
     </section>
 
+    <!-- ===== TAB: CUSTOS ===== -->
+    <section id="tab-custos" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Custos da Parada</h2>
+            <div class="panel-sub">Consolidado de contratos e serviços de terceiros · atualização em tempo real</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;" id="custosAdminControls" class="hidden">
+            <input type="file" id="custosImportInput" accept=".json" class="hidden">
+            <button class="toolbtn" id="custosImportBtn">Importar (JSON)</button>
+            <button class="btn-primary" id="custosNovoBtn" style="width:auto; padding:9px 16px; margin:0;">+ Novo Custo</button>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <div class="kpi-strip5" id="custosKpiRow"></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border);">
+        <div class="panel" style="margin:0;">
+          <div class="panel-header">
+            <div>
+              <h2>Total por Disciplina</h2>
+              <div class="panel-sub">Participação de cada frente no custo total</div>
+            </div>
+          </div>
+          <div class="panel-body" id="custosPorDisciplina"></div>
+        </div>
+        <div class="panel" style="margin:0;">
+          <div class="panel-header">
+            <div>
+              <h2>Total por Fornecedor</h2>
+              <div class="panel-sub">Ranking de fornecedores por valor contratado</div>
+            </div>
+          </div>
+          <div class="panel-body" id="custosPorFornecedor"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Curva ABC</h2>
+            <div class="panel-sub">Itens ordenados por valor · Classe A até 80% acumulado, B até 95%, C no restante</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-box" style="min-height:260px;"><canvas id="abcChart"></canvas></div>
+          <div class="data-table-wrap" style="margin-top:14px;">
+            <table class="data-table" id="abcTable">
+              <thead>
+                <tr><th>#</th><th>Fornecedor</th><th>Atividade</th><th>Disciplina</th><th>Valor</th><th>% Item</th><th>% Acum.</th><th>Classe</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Lista de Pendências</h2>
+            <div class="panel-sub" id="custosPendSub">Itens não concluídos ou com dados incompletos</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="data-table-wrap">
+            <table class="data-table" id="pendenciasTable">
+              <thead>
+                <tr><th>Fornecedor</th><th>Disciplina</th><th>Atividade</th><th>Valor</th><th>Prazo</th><th>Motivo</th><th>Status</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Todos os Custos</h2>
+            <div class="panel-sub">Lista completa · filtre por disciplina ou status</div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chip-row" id="custosDisciplinaChips"></div>
+          <div class="chip-row" id="custosStatusChips"></div>
+          <div class="data-table-wrap">
+            <table class="data-table" id="custosTable">
+              <thead>
+                <tr><th>Fornecedor</th><th>Disciplina</th><th>Atividade</th><th>Valor</th><th>Período</th><th>Responsável</th><th>Status</th><th id="custosAcoesHead" class="hidden">Ações</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <footer>Gerado por Claude (Anthropic) &middot; dados compartilhados em tempo real via servidor</footer>
+  <footer>PCM · projeto grok &middot; dados compartilhados em tempo real via servidor</footer>
 </div>
 
 <!-- ---------- Reset confirmation modal ---------- -->
@@ -182,6 +303,72 @@
   </div>
 </div>
 
+<!-- ---------- Custo modal (criar/editar) ---------- -->
+<div id="custoModalOverlay" class="modal-overlay hidden">
+  <div class="modal-box" style="width:520px; max-width:92vw; max-height:88vh; overflow-y:auto;">
+    <h3 id="custoModalTitle">Novo Custo</h3>
+    <div class="form-grid">
+      <label>Fornecedor / Empresa *
+        <input type="text" id="custoFornecedor" placeholder="Ex: Techenerg">
+      </label>
+      <div class="form-row">
+        <label>Disciplina *
+          <select id="custoDisciplina">
+            <option value="ELETRICA">Elétrica</option>
+            <option value="MECANICA">Mecânica</option>
+            <option value="TGM">TGM</option>
+            <option value="INSTRUMENTACAO">Instrumentação</option>
+            <option value="CIVIL">Civil / Infraestrutura</option>
+            <option value="OUTROS">Outros</option>
+          </select>
+        </label>
+        <label>Status *
+          <select id="custoStatus">
+            <option value="PENDENTE">Pendente</option>
+            <option value="EM_ANDAMENTO">Em andamento</option>
+            <option value="CONCLUIDO">Concluído</option>
+            <option value="CANCELADO">Cancelado</option>
+          </select>
+        </label>
+      </div>
+      <label>Atividade
+        <input type="text" id="custoAtividade" placeholder="Ex: Revisão / Inspeção">
+      </label>
+      <div class="form-row">
+        <label>Valor (R$) *
+          <input type="number" id="custoValor" step="0.01" min="0" placeholder="0,00">
+        </label>
+        <label>Data início
+          <input type="date" id="custoDataInicio">
+        </label>
+        <label>Data fim
+          <input type="date" id="custoDataFim">
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Responsável
+          <input type="text" id="custoResponsavel" placeholder="Nome">
+        </label>
+        <label>Contato
+          <input type="text" id="custoContato" placeholder="Telefone">
+        </label>
+      </div>
+      <label>Escopo do serviço
+        <textarea id="custoEscopo" rows="3" placeholder="Descrição do escopo contratado"></textarea>
+      </label>
+      <label>Observação / Pendência
+        <textarea id="custoObservacao" rows="2" placeholder="Ex: aguardando aprovação do orçamento"></textarea>
+      </label>
+    </div>
+    <div id="custoModalError" class="login-error hidden"></div>
+    <div class="modal-actions">
+      <button class="toolbtn" id="custoCancelBtn">Cancelar</button>
+      <button class="btn-primary" id="custoSaveBtn" style="width:auto; padding:9px 18px; margin:0;">Salvar</button>
+    </div>
+  </div>
+</div>
+
 <script src="app.js"></script>
+<script src="visitor-lock.js"></script>
 </body>
 </html>
